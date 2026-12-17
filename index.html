@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>ROHAN — Glass Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #06070a;
+      --glass-bg: rgba(255, 255, 255, 0.045);
+      --glass-bg-hover: rgba(255, 255, 255, 0.09);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text: #f3f4f6;
+      --muted: rgba(243, 244, 246, 0.62);
+      --accent: #06b6d4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(16, 185, 129, 0.18), transparent 45%),
+        radial-gradient(circle at 82% 16%, rgba(6, 182, 212, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(168, 85, 247, 0.14), transparent 52%),
+        #06070a;
+      filter: blur(65px);
+      transition: background 0.5s ease;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 16px;
+      z-index: 50;
+      max-width: 1240px;
+      margin: 16px auto 0;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-radius: 999px;
+      background: rgba(12, 14, 20, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+    }
+
+    .brand {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .brand span { color: var(--accent); transition: color 0.4s ease; }
+
+    .search-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 8px 18px;
+      border-radius: 999px;
+      width: 260px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-pill:focus { border-color: var(--accent); }
+    .search-pill::placeholder { color: var(--muted); }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 36px 20px 88px;
+    }
+
+    .hero-title {
+      text-align: center;
+      margin: 22px 0 42px;
+    }
+    .hero-title h1 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .hero-title h1 span {
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-title p {
+      color: var(--muted);
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+
+    .accordion {
+      margin-bottom: 18px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      padding: 20px 26px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .accordion-header:hover { background: rgba(255, 255, 255, 0.03); }
+
+    .plus-icon {
+      font-size: 1.7rem;
+      font-weight: 300;
+      transition: transform 0.3s ease;
+    }
+    .accordion.open .plus-icon { transform: rotate(45deg); }
+
+    .accordion-body {
+      display: none;
+      padding: 0 26px 26px;
+    }
+    .accordion.open .accordion-body { display: block; }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .char-card {
+      position: relative;
+      height: 290px;
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid var(--glass-border);
+      background:
+        radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--card-accent) 26%, transparent), transparent 60%),
+        linear-gradient(160deg, rgba(255,255,255,0.08), rgba(0,0,0,0.5));
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .char-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--card-accent);
+      box-shadow: 0 12px 32px color-mix(in srgb, var(--card-accent) 28%, transparent);
+    }
+
+    .char-card-overlay {
+      position: absolute;
+      inset: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(to top, rgba(6,7,10,0.92) 0%, rgba(6,7,10,0.2) 60%, transparent 100%);
+    }
+    .char-card h3 {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .char-card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .multi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .multi-card {
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .multi-card:hover {
+      transform: translateY(-4px);
+      background: var(--glass-bg-hover);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .multi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .multi-code {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 0.05em;
+    }
+
+    .avatar-stack { display: flex; align-items: center; }
+    .char-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #06070a;
+      border: 2px solid #0b0e14;
+      margin-left: -6px;
+    }
+    .char-badge:first-child { margin-left: 0; }
+
+    .multi-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .multi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .series-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .series-item {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+    }
+
+    .series-trigger {
+      width: 100%;
+      padding: 18px 20px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+    .series-trigger:hover { background: rgba(255, 255, 255, 0.03); }
+
+    .series-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-ongoing .status-dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .status-ongoing { color: #6ee7b7; }
+    .status-completed .status-dot { background: #94a3b8; }
+    .status-completed { color: #cbd5e1; }
+
+    .series-progress {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .series-checklist {
+      display: none;
+      padding: 0 20px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .series-item.expanded .series-checklist { display: block; padding-top: 14px; }
+
+    .issue-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 8px;
+    }
+    .issue-row:last-child { margin-bottom: 0; }
+    .issue-row.is-read { opacity: 0.68; }
+
+    .issue-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .issue-check {
+      width: 18px;
+      height: 18px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .issue-part {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .issue-name {
+      font-size: 0.92rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .issue-row.is-read .issue-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .read-link {
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .read-link:hover {
+      background: #38bdf8;
+      color: #06070a;
+      border-color: transparent;
+    }
+
+    .hidden { display: none !important; }
+
+    .back-btn {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+    }
+    .back-btn:hover { background: var(--glass-bg-hover); }
+
+    .collection-hero {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      padding: 32px;
+      border-radius: 22px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      margin-bottom: 24px;
+    }
+    .collection-hero h2 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .collection-hero p {
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+    .hero-art-placeholder {
+      border-radius: 16px;
+      min-height: 160px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 28%, transparent), rgba(0,0,0,0.45));
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Oswald', sans-serif;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .filter-pill.active {
+      background: var(--accent);
+      color: #06070a;
+      font-weight: 700;
+      border-color: transparent;
+    }
+
+    .comic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .comic-card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .comic-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .comic-cover {
+      aspect-ratio: 3 / 4;
+      background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(0,0,0,0.55));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      overflow: hidden;
+    }
+    .comic-card.is-shell .comic-cover {
+      background: linear-gradient(160deg, rgba(148, 163, 184, 0.14), rgba(30, 41, 59, 0.48));
+      color: #cbd5e1;
+    }
+    .comic-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .comic-info { padding: 12px; }
+    .comic-code { font-size: 0.72rem; color: var(--accent); font-weight: 700; }
+    .comic-title { font-size: 0.92rem; font-weight: 600; margin-top: 3px; }
+    .comic-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+    .shell-badge {
+      display: inline-block;
+      margin-top: 6px;
+      margin-left: 4px;
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+    }
+
+    @media (max-width: 720px) {
+      .collection-hero { grid-template-columns: 1fr; }
+      .search-pill { width: 150px; }
+      .issue-name { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <header class="topbar">
+    <div class="brand" onclick="showHome()">ROHAN <span>ARCHIVE</span></div>
+    <input type="text" class="search-pill" id="globalSearch" placeholder="Search title, code, series..." oninput="handleSearch(this.value)" />
+  </header>
+
+  <main class="container">
+    <section id="homeView">
+      <div class="hero-title">
+        <h1>A UNIVERSE <span>BEYOND IMAGINATION</span></h1>
+        <p>ROHAN glassmorphic archive • Chronological orders, multistarrers & series checklists</p>
+      </div>
+
+      <div class="accordion open">
+        <button class="accordion-header" onclick="toggleAccordion(this)">
+          <span>Characters</span>
+          <span class="plus-icon">+</span>
+        </button>
+        <div class="accordion-body">
+          <div class="char-grid" id="charGrid"></div>
+        </div>
+      </div>
+
+      <div class="accordion open">
+        <button class="accordion-header" onclick="toggleAccordion(this)">
+          <span>Multistarrers</span>
+          <span class="plus-icon">+</span>
+        </button>
+        <div class="accordion-body">
+          <div class="multi-grid" id="multiGrid"></div>
+        </div>
+      </div>
+
+      <div class="accordion open">
+        <button class="accordion-header" onclick="toggleAccordion(this)">
+          <span>Series</span>
+          <span class="plus-icon">+</span>
+        </button>
+        <div class="accordion-body">
+          <div class="series-list" id="seriesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="charView" class="hidden">
+      <button class="back-btn" onclick="showHome()">← Back to Archive</button>
+      <div class="collection-hero">
+        <div>
+          <h2 id="cvTitle">Character</h2>
+          <p id="cvBio"></p>
+        </div>
+        <div class="hero-art-placeholder" id="cvBannerLabel">CHRONOLOGICAL TIMELINE</div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-pill active" onclick="filterComics('all', this)">All</button>
+        <button class="filter-pill" onclick="filterComics('solo', this)">Solo</button>
+        <button class="filter-pill" onclick="filterComics('multistarrer', this)">Multistarrer</button>
+        <button class="filter-pill" onclick="filterComics('series', this)">Series</button>
+      </div>
+
+      <div class="comic-grid" id="cvGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    const FALLBACK_CHARACTERS = {
+      nagraj: { id: 'nagraj', name: 'Nagraj', short: 'N', accent: '#10b981', bio: 'King of Snakes, protector of Mahanagar.' },
+      dhruva: { id: 'dhruva', name: 'Dhruva', short: 'D', accent: '#06b6d4', bio: 'Master tactician and defender of Rajnagar.' },
+      doga: { id: 'doga', name: 'Doga', short: 'DG', accent: '#ef4444', bio: 'Vigilante of Mumbai.' },
+      shakti: { id: 'shakti', name: 'Shakti', short: 'S', accent: '#a855f7', bio: 'Awakened guardian.' }
+    };
+
+    const FALLBACK_COMICS = [
+      { code: 'GENL-0014', title: 'NAGRAJ', type: 'solo', characters: ['nagraj'], cover: null },
+      { code: 'SPCL-0001', title: 'NAGRAJ AUR SUPER COMMANDO DHRUVA', type: 'multistarrer', characters: ['nagraj', 'dhruva'], cover: null }
+    ];
+
+    let CHARACTERS = { ...FALLBACK_CHARACTERS };
+    let COMICS = [...FALLBACK_COMICS];
+    let SERIES = [];
+    let TIMELINES = {};
+
+    const READ_KEY = 'rohan_glass_read_issues';
+    let readSet = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
+    let activeChar = null;
+
+    function readerUrl(comic) {
+      const primaryChar = CHARACTERS[comic.characters?.[0]] || Object.values(CHARACTERS)[0] || { accent: '#06b6d4' };
+      const shardParam = comic.shard ? `&shard=${encodeURIComponent(comic.shard)}` : '';
+      return `reader.html?code=${encodeURIComponent(comic.code)}&title=${encodeURIComponent(comic.title)}&accent=${encodeURIComponent(primaryChar.accent)}${shardParam}`;
+    }
+
+    function toggleReadIssue(code, event) {
+      event.stopPropagation();
+      if (readSet.has(code)) readSet.delete(code);
+      else readSet.add(code);
+      localStorage.setItem(READ_KEY, JSON.stringify([...readSet]));
+      renderSeries();
+    }
+
+    function toggleAccordion(btn) {
+      btn.parentElement.classList.toggle('open');
+    }
+
+    function toggleSeriesItem(id) {
+      const el = document.getElementById(`series-${id}`);
+      if (el) el.classList.toggle('expanded');
+    }
+
+    function getOrderedComicsForCharacter(charId) {
+      const byCode = Object.fromEntries(COMICS.map(c => [c.code, c]));
+      const timeline = TIMELINES[charId];
+      if (Array.isArray(timeline) && timeline.length > 0) {
+        const ordered = [];
+        const seen = new Set();
+        for (const item of timeline) {
+          const code = typeof item === 'string' ? item : item.code;
+          if (byCode[code] && !seen.has(code)) {
+            ordered.push(byCode[code]);
+            seen.add(code);
+          }
+        }
+        for (const c of COMICS) {
+          if (c.characters?.includes(charId) && !seen.has(c.code)) {
+            ordered.push(c);
+            seen.add(c.code);
+          }
+        }
+        return ordered;
+      }
+      return COMICS.filter(c => c.characters?.includes(charId));
+    }
+
+    function renderCharacters() {
+      const grid = document.getElementById('charGrid');
+      grid.innerHTML = Object.values(CHARACTERS).map(ch => {
+        const count = getOrderedComicsForCharacter(ch.id).length;
+        const bioText = ch.bio || ch.note || `${count} comics • Chronological →`;
+        return `
+          <div class="char-card" style="--card-accent:${ch.accent || '#06b6d4'};" onclick="openCharacter('${ch.id}')">
+            <div class="char-card-overlay">
+              <h3>${ch.name}</h3>
+              <p>${count} comics • ${bioText}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMultistarrers() {
+      const grid = document.getElementById('multiGrid');
+      const multis = COMICS.filter(c => c.type === 'multistarrer' || (c.characters && c.characters.length > 1));
+      grid.innerHTML = multis.map(c => {
+        const badges = (c.characters || []).map(cid => {
+          const info = CHARACTERS[cid];
+          return info
+            ? `<span class="char-badge" style="background:${info.accent || '#06b6d4'}" title="${info.name}">${info.short || info.name[0]}</span>`
+            : '';
+        }).join('');
+        const heroNames = (c.characters || []).map(cid => CHARACTERS[cid]?.name || cid).join(' • ');
+        return `
+          <a class="multi-card" href="${readerUrl(c)}" style="text-decoration:none; color:inherit;">
+            <div class="multi-top">
+              <span class="multi-code">${c.code}</span>
+              <div class="avatar-stack">${badges}</div>
+            </div>
+            <div>
+              <div class="multi-title">${c.title}</div>
+              <div class="multi-sub">${heroNames}</div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function renderSeries() {
+      const list = document.getElementById('seriesList');
+      const byCode = Object.fromEntries(COMICS.map(c => [c.code, c]));
+
+      list.innerHTML = SERIES.map((s, idx) => {
+        const issues = s.issues || [];
+        const readCount = issues.filter(code => readSet.has(code)).length;
+        const statusLabel = s.status === 'ongoing' ? 'Ongoing' : 'Completed';
+        const rowsHtml = issues.map((code, i) => {
+          const item = byCode[code] || { code, title: code, characters: [] };
+          const isRead = readSet.has(code);
+          return `
+            <div class="issue-row ${isRead ? 'is-read' : ''}">
+              <div class="issue-left">
+                <input
+                  type="checkbox"
+                  class="issue-check"
+                  ${isRead ? 'checked' : ''}
+                  onclick="toggleReadIssue('${code}', event)"
+                  title="Mark as read"
+                />
+                <span class="issue-part">#${i + 1} • ${code}</span>
+                <span class="issue-name">${item.title}</span>
+              </div>
+              <a class="read-link" href="${readerUrl(item)}">Read →</a>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="series-item ${idx === 0 ? 'expanded' : ''}" id="series-${s.id}">
+            <button class="series-trigger" onclick="toggleSeriesItem('${s.id}')">
+              <div>
+                <div class="series-meta">
+                  <span class="status-pill status-${s.status || 'completed'}">
+                    <span class="status-dot"></span>${statusLabel}
+                  </span>
+                  <span style="font-size:0.8rem; color:var(--muted);">${s.note || 'Series checklist'}</span>
+                </div>
+                <h3 style="font-family:'Oswald',sans-serif; font-size:1.25rem; letter-spacing:0.04em; text-transform:uppercase;">
+                  ${s.title}
+                </h3>
+              </div>
+              <div class="series-progress">${readCount} / ${issues.length} Read ▾</div>
+            </button>
+            <div class="series-checklist">${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCharacter(id) {
+      activeChar = CHARACTERS[id];
+      if (!activeChar) return;
+      const accent = activeChar.accent || '#06b6d4';
+      document.documentElement.style.setProperty('--accent', accent);
+      document.getElementById('cvTitle').textContent = activeChar.name;
+      document.getElementById('cvBio').textContent = activeChar.bio || activeChar.note || `${activeChar.name} chronological comic archive.`;
+      document.getElementById('cvBannerLabel').textContent = `${activeChar.name.toUpperCase()} • SEQUENCE ORDER`;
+      document.querySelectorAll('#charView .filter-pill').forEach((p, i) => p.classList.toggle('active', i === 0));
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('charView').classList.remove('hidden');
+      renderComicCards(getOrderedComicsForCharacter(id));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showHome() {
+      activeChar = null;
+      document.documentElement.style.setProperty('--accent', '#06b6d4');
+      document.getElementById('charView').classList.add('hidden');
+      document.getElementById('homeView').classList.remove('hidden');
+    }
+
+    function renderComicCards(list) {
+      const grid = document.getElementById('cvGrid');
+      grid.innerHTML = list.map(c => {
+        const isShell = !c.cover;
+        const coverHtml = isShell
+          ? `<div class="comic-cover">COMING SOON<br>${c.code}</div>`
+          : `<div class="comic-cover"><img src="${c.cover}" alt="${c.title}" loading="lazy" /></div>`;
+
+        return `
+          <a class="comic-card ${isShell ? 'is-shell' : ''}" href="${readerUrl(c)}">
+            ${coverHtml}
+            <div class="comic-info">
+              <div class="comic-code">${c.code}</div>
+              <div class="comic-title">${c.title}</div>
+              <span class="comic-tag">${c.type || 'solo'}</span>
+              ${isShell ? `<span class="shell-badge">Coming Soon</span>` : `<span class="shell-badge">${c.shard || 'Ready'}</span>`}
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function filterComics(type, btn) {
+      if (!activeChar) return;
+      document.querySelectorAll('#charView .filter-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const base = getOrderedComicsForCharacter(activeChar.id);
+      const filtered = type === 'all' ? base : base.filter(c => c.type === type);
+      renderComicCards(filtered);
+    }
+
+    function handleSearch(query) {
+      const q = query.trim().toLowerCase();
+      if (!activeChar) return;
+      const base = getOrderedComicsForCharacter(activeChar.id);
+      if (!q) {
+        renderComicCards(base);
+        return;
+      }
+      renderComicCards(base.filter(c =>
+        (c.title || '').toLowerCase().includes(q) ||
+        (c.code || '').toLowerCase().includes(q) ||
+        (c.series || '').toLowerCase().includes(q) ||
+        (c.type || '').toLowerCase().includes(q)
+      ));
+    }
+
+    async function initArchive() {
+      const candidates = ['catalog.json', '../../data/catalog.json'];
+      for (const path of candidates) {
+        try {
+          const res = await fetch(path, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (Array.isArray(data.characters) && data.characters.length > 0) {
+            CHARACTERS = Object.fromEntries(data.characters.map(ch => [ch.id, ch]));
+          }
+          if (Array.isArray(data.comics)) COMICS = data.comics;
+          if (Array.isArray(data.series)) SERIES = data.series;
+          if (data.timelines && typeof data.timelines === 'object') TIMELINES = data.timelines;
+          break;
+        } catch (_err) {}
+      }
+
+      renderCharacters();
+      renderMultistarrers();
+      renderSeries();
+    }
+
+    initArchive();
+  </script>
+</body>
+</html>

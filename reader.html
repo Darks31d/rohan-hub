@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>Raj Comics — Glass Reader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=DM+Sans:wght@400;500;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050609;
+      --glass: rgba(14, 17, 25, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --text: #f3f4f6;
+      --muted: rgba(243, 244, 246, 0.62);
+      --accent: #06b6d4;
+      --reader-brightness: 1;
+      --reader-contrast: 1.05;
+      --web-width: 820px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Blurred ambient glow behind glass chrome */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.12), transparent 50%),
+        #050609;
+      filter: blur(65px);
+      transition: background 0.4s ease;
+    }
+
+    /* === Floating Glass Top Bar === */
+    .top-chrome {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1220px, calc(100% - 24px));
+      z-index: 40;
+      padding: 10px 18px;
+      border-radius: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    body.chrome-hidden .top-chrome {
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      pointer-events: none;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.13); }
+    .btn-glass.active {
+      background: var(--accent);
+      color: #050609;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .comic-meta { min-width: 0; }
+    .comic-code {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+    }
+    .comic-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* === Settings Popover === */
+    .settings-drawer {
+      position: fixed;
+      top: 74px;
+      right: max(12px, calc((100% - 1220px) / 2));
+      width: 280px;
+      z-index: 45;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(14, 17, 25, 0.86);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .settings-drawer.open { display: flex; }
+
+    .slider-row { display: flex; flex-direction: column; gap: 6px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* === Reader Viewport === */
+    .viewport {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 76px 12px 84px;
+      position: relative;
+    }
+
+    .viewport img.comic-page {
+      filter: brightness(var(--reader-brightness)) contrast(var(--reader-contrast));
+      border-radius: 6px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      transition: filter 0.15s ease;
+      display: block;
+    }
+
+    /* Paginated Mode */
+    .viewport.mode-paginated img.comic-page {
+      max-height: calc(100dvh - 156px);
+      max-width: calc(100vw - 32px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .viewport.mode-paginated.fit-width img.comic-page {
+      max-height: none;
+      max-width: min(1000px, calc(100vw - 32px));
+      width: 100%;
+    }
+
+    /* Double-Page Spread Mode */
+    .viewport.mode-spread {
+      gap: 4px;
+    }
+    .viewport.mode-spread img.comic-page {
+      max-height: calc(100dvh - 156px);
+      max-width: calc(50vw - 24px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* Vertical / Web Mode */
+    .viewport.mode-web {
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+    }
+    .viewport.mode-web img.comic-page {
+      width: 100%;
+      max-width: min(var(--web-width), calc(100vw - 24px));
+      height: auto;
+    }
+
+    /* === Invisible Tap Zones (Paginated & Spread) === */
+    .tap-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+    }
+    .viewport.mode-paginated ~ .tap-overlay,
+    .viewport.mode-spread ~ .tap-overlay {
+      display: flex;
+    }
+    .tap-prev, .tap-next { flex: 1; height: 100%; cursor: pointer; }
+    .tap-center { width: 22%; height: 100%; cursor: pointer; }
+
+    /* === Floating Glass Bottom Bar === */
+    .bottom-chrome {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(760px, calc(100% - 24px));
+      z-index: 40;
+      padding: 10px 18px;
+      border-radius: 18px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    body.chrome-hidden .bottom-chrome {
+      opacity: 0;
+      transform: translate(-50%, 120%);
+      pointer-events: none;
+    }
+
+    .page-counter {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    .bookmark-toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      backdrop-filter: blur(14px);
+      color: #a7f3d0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .bookmark-toast.show { opacity: 1; }
+
+    @media (max-width: 680px) {
+      .top-controls .desktop-only { display: none; }
+      .comic-title { max-width: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <!-- Top Floating Glass Bar -->
+  <header class="top-chrome">
+    <div class="top-left">
+      <button class="btn-glass" onclick="history.length > 1 ? history.back() : (location.href='index.html')">← Back</button>
+      <div class="comic-meta">
+        <div class="comic-code" id="rCode">GENL-0014</div>
+        <div class="comic-title" id="rTitle">Nagraj (Sample Issue)</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <button class="btn-glass active" id="btnPaginated" onclick="setMode('paginated')">Page</button>
+      <button class="btn-glass desktop-only" id="btnSpread" onclick="setMode('spread')">Spread</button>
+      <button class="btn-glass" id="btnWeb" onclick="setMode('web')">Vertical</button>
+      <button class="btn-glass" id="btnDir" onclick="toggleDir()">LTR</button>
+      <button class="btn-glass" onclick="toggleSettings()">Tune</button>
+      <button class="btn-glass desktop-only" onclick="toggleFullscreen()">Full [F]</button>
+    </div>
+  </header>
+
+  <!-- BatCave-Inspired Filter & Sizing Drawer -->
+  <aside class="settings-drawer" id="settingsDrawer">
+    <div class="slider-row">
+      <label><span>Brightness</span><span id="valBright">100%</span></label>
+      <input type="range" min="0.5" max="1.25" step="0.05" value="1" oninput="setBrightness(this.value)" />
+    </div>
+    <div class="slider-row">
+      <label><span>Sharpness / Contrast</span><span id="valContrast">105%</span></label>
+      <input type="range" min="0.85" max="1.4" step="0.05" value="1.05" oninput="setContrast(this.value)" />
+    </div>
+    <div class="slider-row">
+      <label><span>Vertical / Page Width</span><span id="valWidth">820px</span></label>
+      <input type="range" min="480" max="1200" step="20" value="820" oninput="setWebWidth(this.value)" />
+    </div>
+    <button class="btn-glass" id="btnFit" onclick="toggleFit()">Fit: Screen Height</button>
+  </aside>
+
+  <!-- Main Reader Canvas -->
+  <main class="viewport mode-paginated" id="viewport"></main>
+
+  <!-- Invisible Left / Center / Right Tap Zones -->
+  <div class="tap-overlay">
+    <div class="tap-prev" onclick="tapZone(-1)"></div>
+    <div class="tap-center" onclick="toggleChrome()"></div>
+    <div class="tap-next" onclick="tapZone(1)"></div>
+  </div>
+
+  <div class="bookmark-toast" id="toast">Progress saved to browser</div>
+
+  <!-- Bottom Floating Glass Scrubber -->
+  <footer class="bottom-chrome">
+    <button class="btn-glass" onclick="stepPage(-1)">Prev</button>
+    <input type="range" id="scrubber" min="0" max="5" value="0" oninput="jumpToPage(Number(this.value))" />
+    <span class="page-counter" id="pageCounter">1 / 6</span>
+    <button class="btn-glass" onclick="stepPage(1)">Next</button>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const comicCode = params.get('code') || 'GENL-0014';
+    const comicTitle = params.get('title') || 'Nagraj — Sample Issue';
+    const accent = params.get('accent') || '#10b981';
+
+    document.documentElement.style.setProperty('--accent', accent);
+    document.getElementById('rCode').textContent = comicCode;
+    document.getElementById('rTitle').textContent = `${comicTitle} • SAMPLE`;
+    document.title = `${comicCode} — ${comicTitle}`;
+
+    // Generate 6 distinct comic-style sample pages on an offscreen canvas
+    function createSamplePage(pageIndex, totalPages, code, title, color) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 1140;
+      const ctx = canvas.getContext('2d');
+
+      // Base paper/ink backdrop
+      ctx.fillStyle = '#0d1017';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (pageIndex === 0) {
+        // Sample Cover Page
+        const grad = ctx.createLinearGradient(0, 0, 800, 1140);
+        grad.addColorStop(0, color);
+        grad.addColorStop(0.55, '#111827');
+        grad.addColorStop(1, '#050609');
+        ctx.fillStyle = grad;
+        ctx.fillRect(28, 28, 744, 1084);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(28, 28, 744, 1084);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(64, 72, 220, 44);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 22px Oswald, sans-serif';
+        ctx.fillText(`SAMPLE • ${code}`, 82, 102);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '74px Bangers, Oswald, sans-serif';
+        ctx.fillText(title.toUpperCase(), 64, 210);
+
+        // Center emblem
+        ctx.beginPath();
+        ctx.arc(400, 580, 175, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 42px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SAMPLE COVER', 400, 570);
+        ctx.font = '22px DM Sans, sans-serif';
+        ctx.fillText('Preview Mode • Replace with AVIF pages', 400, 612);
+        ctx.textAlign = 'left';
+      } else {
+        // Multi-panel comic page layout
+        const panels = [
+          { x: 40, y: 40, w: 720, h: 310, caption: `PAGE ${pageIndex + 1} — SCENE OPENING (${code})` },
+          { x: 40, y: 374, w: 348, h: 350, caption: 'ACTION PANEL • WIDE SHOT' },
+          { x: 412, y: 374, w: 348, h: 350, caption: 'DIALOGUE & REACTION' },
+          { x: 40, y: 748, w: 720, h: 330, caption: 'CLIMAX / TRANSITION PANEL' }
+        ];
+
+        panels.forEach((p, idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? '#141b29' : '#191526';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+
+          // Subtle accent silhouette inside panel
+          ctx.fillStyle = color + '33';
+          ctx.beginPath();
+          ctx.arc(p.x + p.w * 0.5, p.y + p.h * 0.56, Math.min(p.w, p.h) * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+          // Top-left caption box
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(p.x + 14, p.y + 14, Math.min(p.w - 28, 360), 34);
+          ctx.fillStyle = '#090d16';
+          ctx.font = 'bold 14px DM Sans, sans-serif';
+          ctx.fillText(p.caption, p.x + 24, p.y + 36);
+        });
+      }
+
+      // Page number footer
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.font = '600 18px DM Sans, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${pageIndex + 1} / ${totalPages}`, 760, 1112);
+      ctx.textAlign = 'left';
+
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    const TOTAL_PAGES = 6;
+    const pages = Array.from({ length: TOTAL_PAGES }, (_, i) =>
+      createSamplePage(i, TOTAL_PAGES, comicCode, comicTitle, accent)
+    );
+
+    const storageKey = `rc_glass_progress_${comicCode}`;
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+
+    let state = {
+      page: typeof saved.page === 'number' ? Math.min(saved.page, TOTAL_PAGES - 1) : 0,
+      mode: saved.mode || 'paginated',
+      rtl: Boolean(saved.rtl),
+      fitWidth: false,
+      savedToastShown: false
+    };
+
+    const viewport = document.getElementById('viewport');
+    const scrubber = document.getElementById('scrubber');
+    const counter = document.getElementById('pageCounter');
+    scrubber.max = TOTAL_PAGES - 1;
+
+    function saveProgress(notify = false) {
+      localStorage.setItem(storageKey, JSON.stringify({
+        page: state.page,
+        mode: state.mode,
+        rtl: state.rtl,
+        updatedAt: Date.now()
+      }));
+      if (notify && !state.savedToastShown) {
+        state.savedToastShown = true;
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+    }
+
+    // Auto-bookmark after 15 seconds (BatCave-style)
+    setTimeout(() => saveProgress(true), 15000);
+
+    function setMode(mode) {
+      state.mode = mode;
+      viewport.classList.remove('mode-paginated', 'mode-spread', 'mode-web');
+      viewport.classList.add(`mode-${mode}`);
+      document.getElementById('btnPaginated').classList.toggle('active', mode === 'paginated');
+      document.getElementById('btnSpread').classList.toggle('active', mode === 'spread');
+      document.getElementById('btnWeb').classList.toggle('active', mode === 'web');
+      saveProgress();
+      render();
+    }
+
+    function toggleDir() {
+      state.rtl = !state.rtl;
+      document.getElementById('btnDir').textContent = state.rtl ? 'RTL' : 'LTR';
+      saveProgress();
+      render();
+    }
+
+    function toggleFit() {
+      state.fitWidth = !state.fitWidth;
+      viewport.classList.toggle('fit-width', state.fitWidth);
+      document.getElementById('btnFit').textContent = state.fitWidth ? 'Fit: Page Width' : 'Fit: Screen Height';
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsDrawer').classList.toggle('open');
+    }
+
+    function setBrightness(val) {
+      document.documentElement.style.setProperty('--reader-brightness', val);
+      document.getElementById('valBright').textContent = `${Math.round(val * 100)}%`;
+    }
+
+    function setContrast(val) {
+      document.documentElement.style.setProperty('--reader-contrast', val);
+      document.getElementById('valContrast').textContent = `${Math.round(val * 100)}%`;
+    }
+
+    function setWebWidth(px) {
+      document.documentElement.style.setProperty('--web-width', `${px}px`);
+      document.getElementById('valWidth').textContent = `${px}px`;
+    }
+
+    function toggleChrome() {
+      document.body.classList.toggle('chrome-hidden');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function tapZone(dir) {
+      // In RTL mode, clicking right goes backward and left goes forward
+      const effectiveDir = state.rtl ? -dir : dir;
+      stepPage(effectiveDir);
+    }
+
+    function stepPage(delta) {
+      const step = state.mode === 'spread' ? delta * 2 : delta;
+      jumpToPage(state.page + step);
+    }
+
+    function jumpToPage(idx) {
+      state.page = Math.max(0, Math.min(TOTAL_PAGES - 1, idx));
+      scrubber.value = state.page;
+      if (state.page >= 3) saveProgress(true);
+      else saveProgress();
+      render();
+    }
+
+    function render() {
+      scrubber.value = state.page;
+      if (state.mode === 'web') {
+        viewport.innerHTML = pages.map((src, i) =>
+          `<img class="comic-page" src="${src}" alt="Page ${i + 1}" loading="lazy" />`
+        ).join('');
+        counter.textContent = `ALL (${TOTAL_PAGES}p)`;
+        return;
+      }
+
+      if (state.mode === 'spread') {
+        const p1 = pages[state.page];
+        const p2 = pages[state.page + 1];
+        const pair = state.rtl && p2 ? [p2, p1] : [p1, p2].filter(Boolean);
+        viewport.innerHTML = pair.map((src) =>
+          `<img class="comic-page" src="${src}" alt="Spread page" />`
+        ).join('');
+        counter.textContent = p2
+          ? `${state.page + 1}–${state.page + 2} / ${TOTAL_PAGES}`
+          : `${state.page + 1} / ${TOTAL_PAGES}`;
+      } else {
+        viewport.innerHTML = `<img class="comic-page" src="${pages[state.page]}" alt="Page ${state.page + 1}" />`;
+        counter.textContent = `${state.page + 1} / ${TOTAL_PAGES}`;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') stepPage(state.rtl ? -1 : 1);
+      else if (e.key === 'ArrowLeft') stepPage(state.rtl ? 1 : -1);
+      else if (e.key === ' ') { e.preventDefault(); stepPage(1); }
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (e.key.toLowerCase() === 'h') toggleChrome();
+    });
+
+    // Init UI from saved state
+    document.getElementById('btnDir').textContent = state.rtl ? 'RTL' : 'LTR';
+    setMode(state.mode);
+  </script>
+</body>
+</html>
