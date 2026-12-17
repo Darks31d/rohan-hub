@@ -607,6 +607,8 @@
   </main>
 
   <script>
+    const PAGES_OWNER = 'darks31d';
+
     const FALLBACK_CHARACTERS = {
       nagraj: { id: 'nagraj', name: 'Nagraj', short: 'N', accent: '#10b981', bio: 'King of Snakes, protector of Mahanagar.' },
       dhruva: { id: 'dhruva', name: 'Dhruva', short: 'D', accent: '#06b6d4', bio: 'Master tactician and defender of Rajnagar.' },
@@ -627,6 +629,31 @@
     const READ_KEY = 'rohan_glass_read_issues';
     let readSet = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
     let activeChar = null;
+
+    function cleanUrlCandidate(val) {
+      if (!val || typeof val !== 'string') return '';
+      const trimmed = val.trim();
+      const mdMatch = trimmed.match(/\((https?:\/\/[^\s)]+)\)/);
+      if (mdMatch) return mdMatch[1];
+      return trimmed;
+    }
+
+    function getCoverCandidates(comic) {
+      const list = [];
+      if (comic.shard && comic.code) {
+        const base = `https://${PAGES_OWNER}.github.io/${encodeURIComponent(comic.shard)}/issues/${encodeURIComponent(comic.code)}`;
+        list.push(`${base}/cover.avif`, `${base}/cover.webp`, `${base}/cover.jpg`);
+      }
+      const cleaned = cleanUrlCandidate(comic.cover);
+      if (cleaned && !list.includes(cleaned)) {
+        list.push(cleaned);
+      }
+      return list;
+    }
+
+    function isIssueReady(comic) {
+      return Boolean(comic.shard || cleanUrlCandidate(comic.cover));
+    }
 
     function readerUrl(comic) {
       const primaryChar = CHARACTERS[comic.characters?.[0]] || Object.values(CHARACTERS)[0] || { accent: '#06b6d4' };
@@ -790,22 +817,40 @@
       document.getElementById('homeView').classList.remove('hidden');
     }
 
+    window.handleCoverError = function(imgEl) {
+      const fallbacks = JSON.parse(imgEl.dataset.fallbacks || '[]');
+      const nextSrc = fallbacks.shift();
+      imgEl.dataset.fallbacks = JSON.stringify(fallbacks);
+      if (nextSrc) {
+        imgEl.src = nextSrc;
+      } else {
+        const box = imgEl.parentElement;
+        const card = box.closest('.comic-card');
+        if (card) card.classList.add('is-shell');
+        box.innerHTML = `COMING SOON<br>${imgEl.dataset.code || ''}`;
+      }
+    };
+
     function renderComicCards(list) {
       const grid = document.getElementById('cvGrid');
       grid.innerHTML = list.map(c => {
-        const isShell = !c.cover;
-        const coverHtml = isShell
+        const ready = isIssueReady(c);
+        const candidates = getCoverCandidates(c);
+        const firstSrc = candidates[0] || '';
+        const restJson = JSON.stringify(candidates.slice(1)).replace(/"/g, '&quot;');
+
+        const coverHtml = (!ready || !firstSrc)
           ? `<div class="comic-cover">COMING SOON<br>${c.code}</div>`
-          : `<div class="comic-cover"><img src="${c.cover}" alt="${c.title}" loading="lazy" /></div>`;
+          : `<div class="comic-cover"><img src="${firstSrc}" data-fallbacks="${restJson}" data-code="${c.code}" alt="${c.title}" loading="lazy" onerror="handleCoverError(this)" /></div>`;
 
         return `
-          <a class="comic-card ${isShell ? 'is-shell' : ''}" href="${readerUrl(c)}">
+          <a class="comic-card ${!ready ? 'is-shell' : ''}" href="${readerUrl(c)}">
             ${coverHtml}
             <div class="comic-info">
               <div class="comic-code">${c.code}</div>
               <div class="comic-title">${c.title}</div>
               <span class="comic-tag">${c.type || 'solo'}</span>
-              ${isShell ? `<span class="shell-badge">Coming Soon</span>` : `<span class="shell-badge">${c.shard || 'Ready'}</span>`}
+              ${!ready ? `<span class="shell-badge">Coming Soon</span>` : `<span class="shell-badge">${c.shard || 'Ready'}</span>`}
             </div>
           </a>
         `;
