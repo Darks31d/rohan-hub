@@ -5,142 +5,354 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>Raj Comics — Glass Reader</title>
+  <title>ROHAN — Reader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=DM+Sans:wght@400;500;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #050609;
-      --glass: rgba(14, 17, 25, 0.68);
-      --glass-border: rgba(255, 255, 255, 0.13);
+      --bg: #0f0f11;
+      --surface: #191a1c;
+      --surface-hover: #2c2c2c;
+      --border: rgba(255, 255, 255, 0.08);
       --text: #f3f4f6;
-      --muted: rgba(243, 244, 246, 0.62);
-      --accent: #06b6d4;
-      --reader-brightness: 1;
-      --reader-contrast: 1.05;
-      --web-width: 820px;
+      --muted: #9ca3af;
+      --accent: #ff6740; /* MangaDex signature orange */
+      --brightness: 1;
+      --contrast: 1;
+      --strip-max-width: 900px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
       overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .ambient-glow {
+    /* === MangaDex Top Bar (Auto-Hides on Scroll / Tap) === */
+    .md-header {
       position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.12), transparent 50%),
-        #050609;
-      filter: blur(65px);
-      transition: background 0.4s ease;
-    }
-
-    .top-chrome {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(1220px, calc(100% - 24px));
-      z-index: 40;
-      padding: 10px 18px;
-      border-radius: 18px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      z-index: 50;
+      background: rgba(25, 26, 28, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      padding: 0 12px;
+      gap: 10px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
     }
 
-    body.chrome-hidden .top-chrome {
+    body.ui-hidden .md-header {
+      transform: translateY(-100%);
       opacity: 0;
-      transform: translate(-50%, -120%);
       pointer-events: none;
     }
 
-    .top-left {
+    .md-header-left, .md-header-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       min-width: 0;
     }
 
-    .btn-glass {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--glass-border);
+    .icon-btn {
+      background: transparent;
+      border: none;
       color: var(--text);
-      padding: 7px 13px;
-      border-radius: 10px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
       cursor: pointer;
-      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.85rem;
       font-weight: 500;
-      white-space: nowrap;
-      transition: background 0.2s ease, border-color 0.2s ease;
+      transition: background 0.15s ease;
     }
-    .btn-glass:hover { background: rgba(255, 255, 255, 0.13); }
-    .btn-glass.active {
+    .icon-btn:hover { background: var(--surface-hover); }
+    .icon-btn.accent {
       background: var(--accent);
-      color: #050609;
-      border-color: transparent;
-      font-weight: 700;
+      color: #fff;
     }
 
-    .comic-meta { min-width: 0; }
-    .comic-code {
-      font-size: 0.72rem;
+    .title-group {
+      min-width: 0;
+      line-height: 1.2;
+    }
+    .title-code {
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--accent);
-      letter-spacing: 0.06em;
-    }
-    .comic-title {
-      font-family: 'Oswald', sans-serif;
-      font-size: 1.05rem;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
+    }
+    .title-main {
+      font-size: 0.92rem;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .top-controls {
+    /* === Main Reader Stage === */
+    .reader-stage {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 52px 0 36px;
+      position: relative;
+      user-select: none;
+    }
+
+    body.ui-hidden .reader-stage {
+      padding: 0;
+    }
+
+    .reader-stage img.page-img {
+      display: block;
+      filter: brightness(var(--brightness)) contrast(var(--contrast));
+      background: #141417;
+    }
+
+    /* Single Page Mode */
+    .reader-stage.mode-single.fit-height img.page-img {
+      max-height: calc(100dvh - 88px);
+      max-width: 100vw;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    body.ui-hidden .reader-stage.mode-single.fit-height img.page-img {
+      max-height: 100dvh;
+    }
+
+    .reader-stage.mode-single.fit-width img.page-img {
+      width: 100%;
+      max-width: min(var(--strip-max-width), 100vw);
+      height: auto;
+    }
+
+    .reader-stage.mode-single.fit-original img.page-img {
+      max-width: none;
+      max-height: none;
+      width: auto;
+      height: auto;
+    }
+
+    /* Double Page Spread Mode */
+    .reader-stage.mode-double {
+      gap: 2px;
+    }
+    .reader-stage.mode-double img.page-img {
+      max-height: calc(100dvh - 88px);
+      max-width: 50vw;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    body.ui-hidden .reader-stage.mode-double img.page-img {
+      max-height: 100dvh;
+    }
+
+    /* Long Strip / Vertical Mode */
+    .reader-stage.mode-strip {
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 0;
+      padding-bottom: 64px;
+    }
+    .reader-stage.mode-strip img.page-img {
+      width: 100%;
+      max-width: min(var(--strip-max-width), 100vw);
+      height: auto;
+    }
+    .reader-stage.mode-strip.fit-width img.page-img {
+      max-width: 100vw;
+    }
+
+    /* === Invisible Tap Zones (Single & Double) === */
+    .tap-layer {
+      position: fixed;
+      inset: 52px 0 36px;
+      z-index: 20;
+      display: none;
+    }
+    body.ui-hidden .tap-layer {
+      inset: 0;
+    }
+    .reader-stage.mode-single ~ .tap-layer,
+    .reader-stage.mode-double ~ .tap-layer {
+      display: flex;
+    }
+    .tap-left, .tap-right { flex: 1; cursor: pointer; }
+    .tap-mid { width: 28%; cursor: pointer; }
+
+    /* === MangaDex Bottom Progress Bar === */
+    .md-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(15, 15, 17, 0.9);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 6px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    body.ui-hidden .md-footer {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .footer-meta {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
     }
 
-    .settings-drawer {
+    .progress-segments {
+      display: flex;
+      gap: 2px;
+      width: 100%;
+      height: 6px;
+      align-items: center;
+    }
+    .progress-seg {
+      flex: 1;
+      height: 100%;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+    .progress-seg:hover {
+      background: rgba(255, 255, 255, 0.45);
+      transform: scaleY(1.6);
+    }
+    .progress-seg.filled {
+      background: var(--accent);
+    }
+
+    /* === Right Slide-Out Drawer (MangaDex Menu) === */
+    .drawer-backdrop {
       position: fixed;
-      top: 74px;
-      right: max(12px, calc((100% - 1220px) / 2));
-      width: 280px;
-      z-index: 45;
-      padding: 16px;
-      border-radius: 16px;
-      background: rgba(14, 17, 25, 0.86);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--glass-border);
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 60;
       display: none;
-      flex-direction: column;
-      gap: 14px;
     }
-    .settings-drawer.open { display: flex; }
+    .drawer-backdrop.open { display: block; }
 
-    .slider-row { display: flex; flex-direction: column; gap: 6px; }
-    .slider-row label {
+    .md-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(320px, 88vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 70;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+    }
+    .md-drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .seg-group.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .seg-btn {
+      background: #232528;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 6px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .seg-btn:hover { background: var(--surface-hover); }
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    select.page-select {
+      width: 100%;
+      background: #232528;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-item label {
       display: flex;
       justify-content: space-between;
       font-size: 0.78rem;
@@ -152,191 +364,120 @@
       cursor: pointer;
     }
 
-    .viewport {
-      min-height: 100dvh;
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 76px 12px 84px;
-      position: relative;
-    }
-
-    .viewport img.comic-page {
-      filter: brightness(var(--reader-brightness)) contrast(var(--reader-contrast));
-      border-radius: 6px;
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
-      transition: filter 0.15s ease;
-      display: block;
-    }
-
-    .viewport.mode-paginated img.comic-page {
-      max-height: calc(100dvh - 156px);
-      max-width: calc(100vw - 32px);
-      width: auto;
-      height: auto;
-      object-fit: contain;
-    }
-    .viewport.mode-paginated.fit-width img.comic-page {
-      max-height: none;
-      max-width: min(1000px, calc(100vw - 32px));
-      width: 100%;
-    }
-
-    .viewport.mode-spread {
-      gap: 4px;
-    }
-    .viewport.mode-spread img.comic-page {
-      max-height: calc(100dvh - 156px);
-      max-width: calc(50vw - 24px);
-      width: auto;
-      height: auto;
-      object-fit: contain;
-    }
-
-    .viewport.mode-web {
-      flex-direction: column;
-      gap: 14px;
-      align-items: center;
-    }
-    .viewport.mode-web img.comic-page {
-      width: 100%;
-      max-width: min(var(--web-width), calc(100vw - 24px));
-      height: auto;
-    }
-
-    .tap-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      display: none;
-    }
-    .viewport.mode-paginated ~ .tap-overlay,
-    .viewport.mode-spread ~ .tap-overlay {
-      display: flex;
-    }
-    .tap-prev, .tap-next { flex: 1; height: 100%; cursor: pointer; }
-    .tap-center { width: 22%; height: 100%; cursor: pointer; }
-
-    .bottom-chrome {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(760px, calc(100% - 24px));
-      z-index: 40;
-      padding: 10px 18px;
-      border-radius: 18px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-
-    body.chrome-hidden .bottom-chrome {
-      opacity: 0;
-      transform: translate(-50%, 120%);
-      pointer-events: none;
-    }
-
-    .page-counter {
-      font-size: 0.82rem;
+    .loading-state {
       color: var(--muted);
-      white-space: nowrap;
-      min-width: 78px;
+      font-size: 0.9rem;
+      padding: 40px 20px;
       text-align: center;
     }
 
-    .bookmark-toast {
-      position: fixed;
-      bottom: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 50;
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      backdrop-filter: blur(14px);
-      color: #a7f3d0;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-    .bookmark-toast.show { opacity: 1; }
-
-    @media (max-width: 680px) {
-      .top-controls .desktop-only { display: none; }
-      .comic-title { max-width: 140px; }
+    @media (max-width: 640px) {
+      .hide-mobile { display: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="ambient-glow"></div>
-
-  <header class="top-chrome">
-    <div class="top-left">
-      <button class="btn-glass" onclick="history.length > 1 ? history.back() : (location.href='index.html')">← Back</button>
-      <div class="comic-meta">
-        <div class="comic-code" id="rCode">GENL-0014</div>
-        <div class="comic-title" id="rTitle">Nagraj</div>
+  <header class="md-header">
+    <div class="md-header-left">
+      <button class="icon-btn" onclick="goBack()" title="Back">←</button>
+      <div class="title-group">
+        <div class="title-code" id="rCode">GENL-0014</div>
+        <div class="title-main" id="rTitle">Loading...</div>
       </div>
     </div>
 
-    <div class="top-controls">
-      <button class="btn-glass active" id="btnPaginated" onclick="setMode('paginated')">Page</button>
-      <button class="btn-glass desktop-only" id="btnSpread" onclick="setMode('spread')">Spread</button>
-      <button class="btn-glass" id="btnWeb" onclick="setMode('web')">Vertical</button>
-      <button class="btn-glass" id="btnDir" onclick="toggleDir()">LTR</button>
-      <button class="btn-glass" onclick="toggleSettings()">Tune</button>
-      <button class="btn-glass desktop-only" onclick="toggleFullscreen()">Full [F]</button>
+    <div class="md-header-right">
+      <button class="icon-btn hide-mobile" id="quickModeBtn" onclick="cycleMode()" title="Cycle mode">Single</button>
+      <button class="icon-btn hide-mobile" id="quickDirBtn" onclick="toggleDir()" title="Toggle direction">LTR</button>
+      <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen [F]">⛶</button>
+      <button class="icon-btn" onclick="toggleDrawer(true)" title="Reader settings">☰ Menu</button>
     </div>
   </header>
 
-  <aside class="settings-drawer" id="settingsDrawer">
-    <div class="slider-row">
-      <label><span>Brightness</span><span id="valBright">100%</span></label>
-      <input type="range" min="0.5" max="1.25" step="0.05" value="1" oninput="setBrightness(this.value)" />
-    </div>
-    <div class="slider-row">
-      <label><span>Sharpness / Contrast</span><span id="valContrast">105%</span></label>
-      <input type="range" min="0.85" max="1.4" step="0.05" value="1.05" oninput="setContrast(this.value)" />
-    </div>
-    <div class="slider-row">
-      <label><span>Vertical / Page Width</span><span id="valWidth">820px</span></label>
-      <input type="range" min="480" max="1200" step="20" value="820" oninput="setWebWidth(this.value)" />
-    </div>
-    <button class="btn-glass" id="btnFit" onclick="toggleFit()">Fit: Screen Height</button>
-  </aside>
+  <main class="reader-stage mode-single fit-height" id="stage">
+    <div class="loading-state">Loading issue pages...</div>
+  </main>
 
-  <main class="viewport mode-paginated" id="viewport"></main>
-
-  <div class="tap-overlay">
-    <div class="tap-prev" onclick="tapZone(-1)"></div>
-    <div class="tap-center" onclick="toggleChrome()"></div>
-    <div class="tap-next" onclick="tapZone(1)"></div>
+  <div class="tap-layer">
+    <div class="tap-left" onclick="tapZone(-1)"></div>
+    <div class="tap-mid" onclick="toggleUI()"></div>
+    <div class="tap-right" onclick="tapZone(1)"></div>
   </div>
 
-  <div class="bookmark-toast" id="toast">Progress saved to browser</div>
-
-  <footer class="bottom-chrome">
-    <button class="btn-glass" onclick="stepPage(-1)">Prev</button>
-    <input type="range" id="scrubber" min="0" max="5" value="0" oninput="jumpToPage(Number(this.value))" />
-    <span class="page-counter" id="pageCounter">1 / 6</span>
-    <button class="btn-glass" onclick="stepPage(1)">Next</button>
+  <footer class="md-footer">
+    <div class="footer-meta">
+      <span id="footerPage">Page 1 / 1</span>
+      <span id="footerShard" style="font-size:0.72rem;"></span>
+    </div>
+    <div class="progress-segments" id="progressBar"></div>
   </footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <aside class="md-drawer" id="drawer">
+    <div class="drawer-header">
+      <span>Reader Settings</span>
+      <button class="icon-btn" onclick="toggleDrawer(false)">✕</button>
+    </div>
+
+    <div class="drawer-section">
+      <span class="section-label">Page Display</span>
+      <div class="seg-group">
+        <button class="seg-btn" id="btnModeSingle" onclick="setMode('single')">Single</button>
+        <button class="seg-btn" id="btnModeDouble" onclick="setMode('double')">Double</button>
+        <button class="seg-btn" id="btnModeStrip" onclick="setMode('strip')">Long Strip</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <span class="section-label">Reading Direction</span>
+      <div class="seg-group cols-2">
+        <button class="seg-btn" id="btnDirLtr" onclick="setDir(false)">Left to Right</button>
+        <button class="seg-btn" id="btnDirRtl" onclick="setDir(true)">Right to Left</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <span class="section-label">Image Fit</span>
+      <div class="seg-group">
+        <button class="seg-btn" id="btnFitHeight" onclick="setFit('height')">Fit Height</button>
+        <button class="seg-btn" id="btnFitWidth" onclick="setFit('width')">Fit Width</button>
+        <button class="seg-btn" id="btnFitOriginal" onclick="setFit('original')">Original</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <span class="section-label">Jump to Page</span>
+      <select class="page-select" id="pageSelect" onchange="jumpToPage(Number(this.value))"></select>
+    </div>
+
+    <div class="drawer-section">
+      <span class="section-label">Image Tuning</span>
+      <div class="slider-item">
+        <label><span>Strip / Fit Width</span><span id="valStripWidth">900px</span></label>
+        <input type="range" min="520" max="1400" step="20" value="900" oninput="setStripWidth(this.value)" />
+      </div>
+      <div class="slider-item">
+        <label><span>Brightness</span><span id="valBrightness">100%</span></label>
+        <input type="range" min="0.5" max="1.25" step="0.05" value="1" oninput="setBrightness(this.value)" />
+      </div>
+      <div class="slider-item">
+        <label><span>Contrast</span><span id="valContrast">100%</span></label>
+        <input type="range" min="0.8" max="1.35" step="0.05" value="1" oninput="setContrast(this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <button class="seg-btn" onclick="toggleUI(); toggleDrawer(false);">Hide / Show Header [H]</button>
+      <button class="seg-btn" onclick="goBack()">← Back to Archive</button>
+    </div>
+  </aside>
 
   <script>
     const PAGES_OWNER = 'darks31d';
     const params = new URLSearchParams(location.search);
     const comicCode = (params.get('code') || 'GENL-0014').trim().toUpperCase();
     const comicTitle = params.get('title') || comicCode;
-    const accent = params.get('accent') || '#10b981';
+    const accent = params.get('accent') || '#ff6740';
     let shardName = (params.get('shard') || '').trim();
 
     document.documentElement.style.setProperty('--accent', accent);
@@ -344,85 +485,54 @@
     document.getElementById('rTitle').textContent = comicTitle;
     document.title = `${comicCode} — ${comicTitle}`;
 
-    function createSamplePage(pageIndex, totalPages, code, title, color) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 800;
-      canvas.height = 1140;
-      const ctx = canvas.getContext('2d');
+    const storageKey = `rohan_md_reader_${comicCode}`;
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
 
-      ctx.fillStyle = '#0d1017';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    let pages = [];
+    let isSampleMode = false;
+    let lastScrollY = window.scrollY;
 
-      if (pageIndex === 0) {
-        const grad = ctx.createLinearGradient(0, 0, 800, 1140);
-        grad.addColorStop(0, color);
-        grad.addColorStop(0.55, '#111827');
-        grad.addColorStop(1, '#050609');
-        ctx.fillStyle = grad;
-        ctx.fillRect(28, 28, 744, 1084);
+    const state = {
+      page: typeof saved.page === 'number' ? Math.max(0, saved.page) : 0,
+      mode: saved.mode || 'single',
+      rtl: Boolean(saved.rtl),
+      fit: saved.fit || 'height',
+    };
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(28, 28, 744, 1084);
+    const stage = document.getElementById('stage');
 
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(64, 72, 220, 44);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 22px Oswald, sans-serif';
-        ctx.fillText(`SAMPLE • ${code}`, 82, 102);
+    function goBack() {
+      if (history.length > 1) history.back();
+      else location.href = 'index.html';
+    }
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '74px Bangers, Oswald, sans-serif';
-        ctx.fillText(title.toUpperCase(), 64, 210);
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify({
+        page: state.page,
+        mode: state.mode,
+        rtl: state.rtl,
+        fit: state.fit,
+        updatedAt: Date.now()
+      }));
+    }
 
-        ctx.beginPath();
-        ctx.arc(400, 580, 175, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
-        ctx.fill();
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 42px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('SAMPLE COVER', 400, 570);
-        ctx.font = '22px DM Sans, sans-serif';
-        ctx.fillText('No manifest found for this issue yet', 400, 612);
-        ctx.textAlign = 'left';
-      } else {
-        const panels = [
-          { x: 40, y: 40, w: 720, h: 310, caption: `PAGE ${pageIndex + 1} — SCENE OPENING (${code})` },
-          { x: 40, y: 374, w: 348, h: 350, caption: 'ACTION PANEL • WIDE SHOT' },
-          { x: 412, y: 374, w: 348, h: 350, caption: 'DIALOGUE & REACTION' },
-          { x: 40, y: 748, w: 720, h: 330, caption: 'CLIMAX / TRANSITION PANEL' }
-        ];
-
-        panels.forEach((p, idx) => {
-          ctx.fillStyle = idx % 2 === 0 ? '#141b29' : '#191526';
-          ctx.fillRect(p.x, p.y, p.w, p.h);
-          ctx.fillStyle = color + '33';
-          ctx.beginPath();
-          ctx.arc(p.x + p.w * 0.5, p.y + p.h * 0.56, Math.min(p.w, p.h) * 0.24, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-          ctx.lineWidth = 4;
-          ctx.strokeRect(p.x, p.y, p.w, p.h);
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(p.x + 14, p.y + 14, Math.min(p.w - 28, 360), 34);
-          ctx.fillStyle = '#090d16';
-          ctx.font = 'bold 14px DM Sans, sans-serif';
-          ctx.fillText(p.caption, p.x + 24, p.y + 36);
-        });
-      }
-
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.font = '600 18px DM Sans, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(`${pageIndex + 1} / ${totalPages}`, 760, 1112);
-      ctx.textAlign = 'left';
-
-      return canvas.toDataURL('image/jpeg', 0.85);
+    function createSamplePage(idx, total) {
+      const c = document.createElement('canvas');
+      c.width = 800; c.height = 1140;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#141518';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(32, 32, 736, 1076);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 42px Inter, sans-serif';
+      ctx.fillText(comicCode, 400, 500);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '24px Inter, sans-serif';
+      ctx.fillText(`Sample Preview • Page ${idx + 1} / ${total}`, 400, 555);
+      return c.toDataURL('image/jpeg', 0.85);
     }
 
     async function resolveShardIfMissing() {
@@ -439,193 +549,207 @@
           }
         } catch (_e) {}
       }
-      return '';
+      return 'rohan-shard-001';
     }
 
     async function loadIssuePages() {
-      const shard = await resolveShardIfMissing();
-      if (shard) {
-        const baseUrl = `https://${PAGES_OWNER}.github.io/${encodeURIComponent(shard)}/issues/${encodeURIComponent(comicCode)}/`;
+      const resolved = await resolveShardIfMissing();
+      const candidates = [...new Set([resolved, 'rohan-shard-001'])];
+
+      for (const s of candidates) {
+        const baseUrl = `https://${PAGES_OWNER}.github.io/${encodeURIComponent(s)}/issues/${encodeURIComponent(comicCode)}/`;
         try {
           const res = await fetch(`${baseUrl}manifest.json`, { cache: 'no-store' });
-          if (res.ok) {
-            const manifest = await res.json();
-            if (Array.isArray(manifest.pages) && manifest.pages.length > 0) {
-              return {
-                isSample: false,
-                pages: manifest.pages.map(rel =>
-                  /^https?:\/\//i.test(rel) ? rel : `${baseUrl}${String(rel).replace(/^\/+/, '')}`
-                )
-              };
-            }
+          if (!res.ok) continue;
+          const manifest = await res.json();
+          if (Array.isArray(manifest.pages) && manifest.pages.length > 0) {
+            shardName = s;
+            return {
+              isSample: false,
+              pages: manifest.pages.map(rel =>
+                /^https?:\/\//i.test(rel) ? rel : `${baseUrl}${String(rel).replace(/^\/+/, '')}`
+              )
+            };
           }
-        } catch (_err) {}
+        } catch (_e) {}
       }
 
       const total = 6;
       return {
         isSample: true,
-        pages: Array.from({ length: total }, (_, i) =>
-          createSamplePage(i, total, comicCode, comicTitle, accent)
-        )
+        pages: Array.from({ length: total }, (_, i) => createSamplePage(i, total))
       };
     }
 
-    let pages = [];
-    let isSampleMode = true;
-
-    const storageKey = `rc_glass_progress_${comicCode}`;
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-
-    let state = {
-      page: typeof saved.page === 'number' ? Math.max(0, saved.page) : 0,
-      mode: saved.mode || 'paginated',
-      rtl: Boolean(saved.rtl),
-      fitWidth: false,
-      savedToastShown: false
-    };
-
-    const viewport = document.getElementById('viewport');
-    const scrubber = document.getElementById('scrubber');
-    const counter = document.getElementById('pageCounter');
-
-    function saveProgress(notify = false) {
-      localStorage.setItem(storageKey, JSON.stringify({
-        page: state.page,
-        mode: state.mode,
-        rtl: state.rtl,
-        updatedAt: Date.now()
-      }));
-      if (notify && !state.savedToastShown) {
-        state.savedToastShown = true;
-        const toast = document.getElementById('toast');
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 2200);
-      }
+    function toggleDrawer(open) {
+      document.getElementById('drawer').classList.toggle('open', open);
+      document.getElementById('drawerBackdrop').classList.toggle('open', open);
     }
 
-    setTimeout(() => saveProgress(true), 15000);
+    function toggleUI() {
+      document.body.classList.toggle('ui-hidden');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
 
     function setMode(mode) {
       state.mode = mode;
-      viewport.classList.remove('mode-paginated', 'mode-spread', 'mode-web');
-      viewport.classList.add(`mode-${mode}`);
-      document.getElementById('btnPaginated').classList.toggle('active', mode === 'paginated');
-      document.getElementById('btnSpread').classList.toggle('active', mode === 'spread');
-      document.getElementById('btnWeb').classList.toggle('active', mode === 'web');
-      saveProgress();
+      stage.classList.remove('mode-single', 'mode-double', 'mode-strip');
+      stage.classList.add(`mode-${mode}`);
+      document.getElementById('btnModeSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('btnModeDouble').classList.toggle('active', mode === 'double');
+      document.getElementById('btnModeStrip').classList.toggle('active', mode === 'strip');
+      document.getElementById('quickModeBtn').textContent =
+        mode === 'single' ? 'Single' : mode === 'double' ? 'Double' : 'Long Strip';
+      saveState();
+      render();
+    }
+
+    function cycleMode() {
+      const order = ['single', 'double', 'strip'];
+      setMode(order[(order.indexOf(state.mode) + 1) % order.length]);
+    }
+
+    function setDir(rtl) {
+      state.rtl = Boolean(rtl);
+      document.getElementById('btnDirLtr').classList.toggle('active', !state.rtl);
+      document.getElementById('btnDirRtl').classList.toggle('active', state.rtl);
+      document.getElementById('quickDirBtn').textContent = state.rtl ? 'RTL' : 'LTR';
+      saveState();
       render();
     }
 
     function toggleDir() {
-      state.rtl = !state.rtl;
-      document.getElementById('btnDir').textContent = state.rtl ? 'RTL' : 'LTR';
-      saveProgress();
-      render();
+      setDir(!state.rtl);
     }
 
-    function toggleFit() {
-      state.fitWidth = !state.fitWidth;
-      viewport.classList.toggle('fit-width', state.fitWidth);
-      document.getElementById('btnFit').textContent = state.fitWidth ? 'Fit: Page Width' : 'Fit: Screen Height';
+    function setFit(fit) {
+      state.fit = fit;
+      stage.classList.remove('fit-height', 'fit-width', 'fit-original');
+      stage.classList.add(`fit-${fit}`);
+      document.getElementById('btnFitHeight').classList.toggle('active', fit === 'height');
+      document.getElementById('btnFitWidth').classList.toggle('active', fit === 'width');
+      document.getElementById('btnFitOriginal').classList.toggle('active', fit === 'original');
+      saveState();
     }
 
-    function toggleSettings() {
-      document.getElementById('settingsDrawer').classList.toggle('open');
+    function setStripWidth(px) {
+      document.documentElement.style.setProperty('--strip-max-width', `${px}px`);
+      document.getElementById('valStripWidth').textContent = `${px}px`;
     }
 
-    function setBrightness(val) {
-      document.documentElement.style.setProperty('--reader-brightness', val);
-      document.getElementById('valBright').textContent = `${Math.round(val * 100)}%`;
+    function setBrightness(v) {
+      document.documentElement.style.setProperty('--brightness', v);
+      document.getElementById('valBrightness').textContent = `${Math.round(v * 100)}%`;
     }
 
-    function setContrast(val) {
-      document.documentElement.style.setProperty('--reader-contrast', val);
-      document.getElementById('valContrast').textContent = `${Math.round(val * 100)}%`;
-    }
-
-    function setWebWidth(px) {
-      document.documentElement.style.setProperty('--web-width', `${px}px`);
-      document.getElementById('valWidth').textContent = `${px}px`;
-    }
-
-    function toggleChrome() {
-      document.body.classList.toggle('chrome-hidden');
-    }
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
-      } else {
-        document.exitFullscreen?.();
-      }
+    function setContrast(v) {
+      document.documentElement.style.setProperty('--contrast', v);
+      document.getElementById('valContrast').textContent = `${Math.round(v * 100)}%`;
     }
 
     function tapZone(dir) {
-      const effectiveDir = state.rtl ? -dir : dir;
-      stepPage(effectiveDir);
+      const step = state.rtl ? -dir : dir;
+      stepPage(step);
     }
 
     function stepPage(delta) {
-      const step = state.mode === 'spread' ? delta * 2 : delta;
-      jumpToPage(state.page + step);
+      const jump = state.mode === 'double' ? delta * 2 : delta;
+      jumpToPage(state.page + jump);
     }
 
     function jumpToPage(idx) {
-      const maxIdx = Math.max(0, pages.length - 1);
-      state.page = Math.max(0, Math.min(maxIdx, idx));
-      scrubber.value = state.page;
-      if (state.page >= 3) saveProgress(true);
-      else saveProgress();
+      if (!pages.length) return;
+      state.page = Math.max(0, Math.min(pages.length - 1, idx));
+      saveState();
       render();
+      if (state.mode === 'strip') {
+        const el = document.getElementById(`strip-page-${state.page}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0 });
+      }
+    }
+
+    function buildProgressBar() {
+      const bar = document.getElementById('progressBar');
+      const select = document.getElementById('pageSelect');
+      bar.innerHTML = pages.map((_, i) =>
+        `<div class="progress-seg" data-idx="${i}" onclick="jumpToPage(${i})" title="Page ${i + 1}"></div>`
+      ).join('');
+      select.innerHTML = pages.map((_, i) =>
+        `<option value="${i}">Page ${i + 1} / ${pages.length}</option>`
+      ).join('');
+    }
+
+    function updateProgressUI() {
+      const total = pages.length;
+      if (!total) return;
+      const segs = document.querySelectorAll('#progressBar .progress-seg');
+      segs.forEach((el, i) => {
+        el.classList.toggle('filled', i <= state.page);
+      });
+      document.getElementById('pageSelect').value = String(state.page);
+      if (state.mode === 'double' && pages[state.page + 1]) {
+        document.getElementById('footerPage').textContent = `Pages ${state.page + 1}–${state.page + 2} / ${total}`;
+      } else {
+        document.getElementById('footerPage').textContent = `Page ${state.page + 1} / ${total}`;
+      }
     }
 
     function render() {
-      const totalPages = pages.length;
-      if (!totalPages) return;
+      if (!pages.length) return;
+      state.page = Math.max(0, Math.min(pages.length - 1, state.page));
 
-      state.page = Math.max(0, Math.min(totalPages - 1, state.page));
-      scrubber.max = Math.max(0, totalPages - 1);
-      scrubber.value = state.page;
-
-      if (state.mode === 'web') {
-        viewport.innerHTML = pages.map((src, i) =>
-          `<img class="comic-page" src="${src}" alt="Page ${i + 1}" loading="lazy" />`
+      if (state.mode === 'strip') {
+        stage.innerHTML = pages.map((src, i) =>
+          `<img class="page-img" id="strip-page-${i}" src="${src}" alt="Page ${i + 1}" loading="lazy" onclick="toggleUI()" />`
         ).join('');
-        counter.textContent = `ALL (${totalPages}p)`;
-        return;
-      }
-
-      if (state.mode === 'spread') {
+      } else if (state.mode === 'double') {
         const p1 = pages[state.page];
         const p2 = pages[state.page + 1];
         const pair = state.rtl && p2 ? [p2, p1] : [p1, p2].filter(Boolean);
-        viewport.innerHTML = pair.map((src) =>
-          `<img class="comic-page" src="${src}" alt="Spread page" />`
-        ).join('');
-        counter.textContent = p2
-          ? `${state.page + 1}–${state.page + 2} / ${totalPages}`
-          : `${state.page + 1} / ${totalPages}`;
+        stage.innerHTML = pair.map(src => `<img class="page-img" src="${src}" alt="Spread page" />`).join('');
       } else {
-        viewport.innerHTML = `<img class="comic-page" src="${pages[state.page]}" alt="Page ${state.page + 1}" />`;
-        counter.textContent = `${state.page + 1} / ${totalPages}`;
+        stage.innerHTML = `<img class="page-img" src="${pages[state.page]}" alt="Page ${state.page + 1}" />`;
       }
+
+      updateProgressUI();
     }
+
+    // Auto-hide header & footer on scroll in Long Strip mode
+    window.addEventListener('scroll', () => {
+      if (state.mode !== 'strip') return;
+      const y = window.scrollY;
+      if (y > 80 && y > lastScrollY) {
+        document.body.classList.add('ui-hidden');
+      } else if (y < lastScrollY) {
+        document.body.classList.remove('ui-hidden');
+      }
+      lastScrollY = y;
+    }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') stepPage(state.rtl ? -1 : 1);
       else if (e.key === 'ArrowLeft') stepPage(state.rtl ? 1 : -1);
       else if (e.key === ' ') { e.preventDefault(); stepPage(1); }
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
-      else if (e.key.toLowerCase() === 'h') toggleChrome();
+      else if (e.key.toLowerCase() === 'h') toggleUI();
+      else if (e.key === 'Escape') toggleDrawer(false);
     });
 
-    (async function initReader() {
-      document.getElementById('btnDir').textContent = state.rtl ? 'RTL' : 'LTR';
+    (async function init() {
       const loaded = await loadIssuePages();
       pages = loaded.pages;
       isSampleMode = loaded.isSample;
       document.getElementById('rTitle').textContent = isSampleMode ? `${comicTitle} • SAMPLE` : comicTitle;
+      document.getElementById('footerShard').textContent = isSampleMode ? 'sample' : shardName;
+      buildProgressBar();
+      setFit(state.fit);
+      setDir(state.rtl);
       setMode(state.mode);
     })();
   </script>
