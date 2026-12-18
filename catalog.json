@@ -14847,10 +14847,10 @@
       "characters": [
         "nagraj"
       ],
-      "cover": null,
-      "shard": null,
-      "pageCount": null,
-      "status": "shell"
+      "cover": "https://darks31d.github.io/rohan-shard-001/issues/SPCL-0185/cover.avif",
+      "shard": "rohan-shard-001",
+      "pageCount": 121,
+      "status": "available"
     },
     {
       "code": "SPCL-0189",
